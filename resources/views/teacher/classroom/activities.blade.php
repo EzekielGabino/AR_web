@@ -57,15 +57,15 @@
     <div x-show="activityTab === 'lab'" x-cloak class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-xs font-medium text-[#091540]/70">
-                Drafts stay hidden from students until you set a deadline and publish.
+                Labs come from Templates only. Drafts stay hidden until you set a deadline and publish.
             </p>
-            <button type="button" @click="createBlankLab()"
+            <button type="button" @click="activityTab = 'templates'"
                 class="rounded-xl bg-[#1B2CC1] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#091540] transition-colors duration-150 shadow-sm cursor-pointer">
-                + New lab activity
+                Browse templates
             </button>
         </div>
         <div x-show="labActivities().length === 0" class="rounded-2xl border border-dashed border-[#ABD2FA] bg-[#ABD2FA]/10 p-8 text-center text-xs font-medium text-[#091540]/60">
-            No lab activities yet. Use a template or create a new draft.
+            No lab activities yet. Open Templates and choose Use on a catalog entry.
         </div>
         <template x-for="act in labActivities()" :key="act.id">
             <div role="link" tabindex="0"

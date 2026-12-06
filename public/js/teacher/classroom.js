@@ -116,6 +116,7 @@ export async function assignLabFromTemplate(classId, form, templateId) {
     const quiz = Array.isArray(form.quiz) ? form.quiz : [];
     const safetyTips = form.safetyTips || "";
     const labCategory = form.labCategory || "";
+    const unityId = (form.unityId || form.unity_id || "").toString().trim();
 
     const materials = [
         ...apparatus.map((a) => a.displayName || a.key || "Apparatus"),
@@ -124,6 +125,24 @@ export async function assignLabFromTemplate(classId, form, templateId) {
             return e.formula ? `${name} (${e.formula})` : name;
         }),
     ];
+
+    const labExperiment = {
+        labCategory,
+        materials,
+        safetyPrecautions: safetyTips
+            ? safetyTips
+                  .split(/\n/)
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+            : [],
+        apparatus,
+        elements,
+        steps,
+    };
+    if (unityId) {
+        labExperiment.unityId = unityId;
+        labExperiment.unity_id = unityId;
+    }
 
     return api("/api/teacher/activities", {
         method: "POST",
@@ -139,14 +158,7 @@ export async function assignLabFromTemplate(classId, form, templateId) {
             elements,
             steps,
             quiz,
-            labExperiment: {
-                labCategory,
-                materials,
-                safetyPrecautions: safetyTips ? [safetyTips] : [],
-                apparatus,
-                elements,
-                steps,
-            },
+            labExperiment,
             maxScore: quiz.length || 0,
             dueDate: form.dueDate || "",
             dueTime: form.dueTime || "",

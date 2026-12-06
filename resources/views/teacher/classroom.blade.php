@@ -60,6 +60,7 @@
                 labCategory: 'Concentration',
                 description: '',
                 safetyTips: '',
+                unityId: '',
                 apparatus: [],
                 elements: [],
                 steps: [],
@@ -329,11 +330,19 @@
                 this.tplError = '';
                 this.tplActive = t;
                 this.tplSection = 'overview';
+                const labExp = t.labExperiment || t.lab_experiment || {};
+                const unityId =
+                    t.unityId ||
+                    t.unity_id ||
+                    labExp.unityId ||
+                    labExp.unity_id ||
+                    '';
                 this.tplForm = {
                     title: t.title || '',
                     labCategory: t.labCategory || 'Concentration',
                     description: t.description || '',
                     safetyTips: t.safetyTips || '',
+                    unityId: (unityId || '').toString(),
                     apparatus: JSON.parse(JSON.stringify(t.apparatus || [])),
                     elements: JSON.parse(JSON.stringify(t.elements || [])),
                     steps: JSON.parse(JSON.stringify(t.steps || [])),
@@ -393,6 +402,21 @@
                             return e.formula ? (name + ' (' + e.formula + ')') : name;
                         }),
                     ];
+                    const unityId = (form.unityId || '').toString().trim();
+                    const labExperiment = {
+                        labCategory: form.labCategory,
+                        materials,
+                        safetyPrecautions: form.safetyTips
+                            ? form.safetyTips.split(/\n/).map((s) => s.trim()).filter(Boolean)
+                            : [],
+                        apparatus: form.apparatus,
+                        elements: form.elements,
+                        steps: form.steps,
+                    };
+                    if (unityId) {
+                        labExperiment.unityId = unityId;
+                        labExperiment.unity_id = unityId;
+                    }
                     const patch = {
                         title: form.title,
                         description: form.description,
@@ -404,44 +428,10 @@
                         quiz: form.quiz,
                         attachments: form.attachments || [],
                         maxScore: (form.quiz || []).length || 0,
-                        labExperiment: {
-                            labCategory: form.labCategory,
-                            materials,
-                            safetyPrecautions: form.safetyTips
-                                ? form.safetyTips.split(/\n/).map((s) => s.trim()).filter(Boolean)
-                                : [],
-                            apparatus: form.apparatus,
-                            elements: form.elements,
-                            steps: form.steps,
-                        },
+                        labExperiment,
                     };
-                    // New blank: create on first Save only (Cancel leaves nothing in the DB)
                     if (!this.tplActive.id) {
-                        const pendingFiles = (this.tplForm.attachments || [])
-                            .filter((a) => a && a._localFile)
-                            .map((a) => a._localFile);
-                        // Create without local File blobs in JSON
-                        const created = await window.TeacherClassroom.assignLabFromTemplate(
-                            this.classId,
-                            { ...form, ...patch, attachments: [] },
-                            null
-                        );
-                        let uploaded = [];
-                        for (const file of pendingFiles) {
-                            try {
-                                const meta = await window.TeacherClassroom.uploadActivityAttachment(created.id, file);
-                                uploaded.push(meta);
-                            } catch (upErr) {
-                                console.error(upErr);
-                                this.tplError = (this.tplError ? this.tplError + ' ' : '') + (upErr.message || 'Some files failed to upload.');
-                            }
-                        }
-                        if (uploaded.length) {
-                            await window.TeacherClassroom.updateClassActivity(created.id, { attachments: uploaded });
-                            created.attachments = uploaded;
-                        }
-                        this.activities = [created, ...this.activities];
-                        this.closeTplModal();
+                        this.tplError = 'Lab activities must be added from Templates (Use).';
                         return;
                     }
                     await window.TeacherClassroom.updateClassActivity(this.tplActive.id, patch);
@@ -491,29 +481,10 @@
                     this.useBusy = false;
                 }
             },
-            /** Open editor for a new lab; persist only when teacher saves (Cancel discards). */
             createBlankLab() {
-                const blank = {
-                    id: null,
-                    title: 'Untitled lab',
-                    labCategory: 'Concentration',
-                    description: '',
-                    safetyTips: '',
-                    apparatus: [],
-                    elements: [],
-                    steps: [],
-                    quiz: [],
-                    attachments: [],
-                    published: false,
-                    status: 'draft',
-                    _isNewBlank: true,
-                };
-                this.loadTplForm(blank);
-                this.tplActive = blank;
-                this.tplModal = 'edit-lab';
-                this.tplError = '';
-                this.activityTab = 'lab';
+                this.activityTab = 'templates';
                 this.tab = 'activities';
+                this.tplError = '';
             },
             closeTplModal() {
                 this.tplModal = null;
@@ -524,6 +495,10 @@
             tplReadOnly() {
                 return this.tplModal === 'view';
             },
+            /** Apparatus / elements / steps are fixed from the template. */
+            tplStructureLocked() {
+                return this.tplModal === 'view' || this.tplModal === 'edit-lab';
+            },
             tplModalTitle() {
                 if (this.tplModal === 'view') return 'View template';
                 if (this.tplModal === 'edit-lab') return 'Edit lab activity';
@@ -531,7 +506,7 @@
             },
             tplModalSubtitle() {
                 if (this.tplModal === 'view') return 'Read-only catalog entry. Choose Use on the card to add a draft to this class.';
-                if (this.tplModal === 'edit-lab') return 'Edit overview, apparatus, elements, steps, and quiz for this class draft. Assignment deadline is set on the activity page.';
+                if (this.tplModal === 'edit-lab') return 'You can edit title, description, safety, and quiz. Apparatus, elements, and steps come from the template and cannot be changed.';
                 return '';
             },
             formatPublished(act) {
@@ -1054,6 +1029,7 @@
                 form.labCategory = (form.labCategory || 'Concentration').trim();
                 form.description = (form.description || '').trim();
                 form.safetyTips = (form.safetyTips || '').trim();
+                form.unityId = (form.unityId || form.unity_id || '').toString().trim();
                 form.apparatus = (form.apparatus || []).map((a) => ({
                     key: (a.key || '').trim(),
                     displayName: (a.displayName || '').trim(),

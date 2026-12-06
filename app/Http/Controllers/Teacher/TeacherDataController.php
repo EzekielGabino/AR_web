@@ -1273,6 +1273,7 @@ protected function classLabel(string $classId): string
             'description' => $r['description'] ?? '',
             'labCategory' => $r['lab_category'] ?? '',
             'safetyTips' => $r['safety_tips'] ?? '',
+            'unityId' => $r['unity_id'] ?? null,
             'apparatus' => $r['apparatus'] ?? [],
             'elements' => $r['elements'] ?? [],
             'steps' => $r['steps'] ?? [],

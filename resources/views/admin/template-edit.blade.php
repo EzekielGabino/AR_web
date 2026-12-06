@@ -45,6 +45,12 @@
                         </select>
                     </div>
                     <div>
+                        <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#1B2CC1]">Unity lab id</label>
+                        <input type="text" x-model="form.unityId" placeholder="e.g. gas-absorption or 0"
+                            class="w-full rounded-2xl border-[1.5px] border-[#ABD2FA] bg-white px-4 py-3 text-xs font-bold text-[#091540] placeholder:text-[#091540]/40 focus:border-[#1B2CC1] focus:outline-none focus:ring-4 focus:ring-[#7692FF]/20">
+                        <p class="mt-1 text-[11px] font-medium text-[#091540]/60">Must match Unity LabActivitySO.id (or 0-based index). Mobile uses this for LoadLabActivity.</p>
+                    </div>
+                    <div>
                         <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#1B2CC1]">Description</label>
                         <textarea x-model="form.description" rows="3" placeholder="What students learn in this lab"
                             class="w-full rounded-2xl border-[1.5px] border-[#ABD2FA] bg-white px-4 py-3 text-xs font-bold text-[#091540] placeholder:text-[#091540]/40 focus:border-[#1B2CC1] focus:outline-none focus:ring-4 focus:ring-[#7692FF]/20"></textarea>
@@ -401,6 +407,7 @@ function adminTemplateEdit() {
             id: null,
             title: '',
             labCategory: 'Acid-Base',
+            unityId: '',
             description: '',
             safetyTips: '',
             apparatus: [],
@@ -425,6 +432,7 @@ function adminTemplateEdit() {
                     id: t.id,
                     title: t.title || '',
                     labCategory: t.labCategory || 'Acid-Base',
+                    unityId: t.unityId || t.unity_id || '',
                     description: t.description || '',
                     safetyTips: t.safetyTips || '',
                     apparatus: Array.isArray(t.apparatus) ? t.apparatus.map((a) => this.normalizeApparatus(a)) : [],
@@ -747,6 +755,7 @@ function adminTemplateEdit() {
             return {
                 title: (this.form.title || '').trim(),
                 labCategory: this.form.labCategory || '',
+                unityId: (this.form.unityId || '').toString().trim(),
                 description: this.form.description || '',
                 safetyTips: this.form.safetyTips || '',
                 apparatus,

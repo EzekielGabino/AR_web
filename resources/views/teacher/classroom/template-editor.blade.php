@@ -27,7 +27,7 @@
                 </div>
 
                 <div class="flex-1 overflow-y-auto px-5 py-4"
-                    :class="tplReadOnly() && '[&_input]:pointer-events-none [&_select]:pointer-events-none [&_textarea]:pointer-events-none [&_input]:bg-slate-50 [&_select]:bg-slate-50 [&_textarea]:bg-slate-50'">
+                    :class="(tplReadOnly() || (tplStructureLocked() && ['apparatus','elements','steps'].includes(tplSection))) && '[&_input]:pointer-events-none [&_select]:pointer-events-none [&_textarea]:pointer-events-none [&_input]:bg-slate-50 [&_select]:bg-slate-50 [&_textarea]:bg-slate-50'">
                     {{-- Overview --}}
                     <div x-show="tplSection === 'overview'" class="space-y-4">
                         <div>
@@ -38,12 +38,13 @@
                         </div>
                         <div>
                             <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#1B2CC1]">Lab category</label>
-                            <select x-model="tplForm.labCategory" :disabled="tplReadOnly()"
+                            <select x-model="tplForm.labCategory" :disabled="tplReadOnly() || tplModal === 'edit-lab'"
                                 class="w-full rounded-2xl border-[1.5px] border-[#ABD2FA] bg-white px-4 py-3 text-xs font-bold text-[#091540] focus:border-[#1B2CC1] focus:outline-none focus:ring-4 focus:ring-[#7692FF]/20 disabled:bg-[#ABD2FA]/10 transition-all">
                                 <template x-for="c in labCategories" :key="c">
                                     <option :value="c" x-text="c"></option>
                                 </template>
                             </select>
+                            <p x-show="tplModal === 'edit-lab'" class="mt-1 text-[11px] font-medium text-[#091540]/60">Category is fixed from the template.</p>
                         </div>
                         <div>
                             <label class="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[#1B2CC1]">Description</label>
@@ -112,7 +113,7 @@
                             <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
                                 <div class="mb-2 flex items-center justify-between">
                                     <span class="text-[10px] font-bold uppercase text-slate-400" x-text="'Apparatus ' + (i + 1)"></span>
-                                    <button type="button" x-show="!tplReadOnly()" @click="removeApparatus(i)" class="text-[11px] font-bold text-rose-500">Remove</button>
+                                    <button type="button" x-show="!tplStructureLocked()" @click="removeApparatus(i)" class="text-[11px] font-bold text-rose-500">Remove</button>
                                 </div>
                                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                     <div>
@@ -134,9 +135,10 @@
                             </div>
                         </template>
                         <p x-show="tplForm.apparatus.length === 0" class="text-center text-xs text-slate-400">No apparatus yet. Click + Add and pick a type.</p>
-                        <div class="flex justify-end" x-show="!tplReadOnly()">
+                        <div class="flex justify-end" x-show="!tplStructureLocked()">
                             <button type="button" @click="addApparatus()" class="text-xs font-bold text-[#50aed0]">+ Add</button>
                         </div>
+                        <p x-show="tplModal === 'edit-lab'" class="text-[11px] font-medium text-[#091540]/60">Apparatus is fixed from the template.</p>
                     </div>
 
                     {{-- Elements --}}
@@ -174,7 +176,7 @@
                                 <div class="space-y-3 rounded-2xl border border-[#ABD2FA]/60 bg-[#ABD2FA]/10 p-4">
                                     <div class="flex justify-between items-center border-b border-[#ABD2FA]/30 pb-2">
                                         <span class="text-[11px] font-bold uppercase tracking-wider text-[#1B2CC1]" x-text="'Element ' + (i + 1)"></span>
-                                        <button type="button" x-show="!tplReadOnly()" @click="removeElement(i)" class="cursor-pointer text-xs font-bold text-rose-500 hover:text-rose-700 transition-colors">Remove</button>
+                                        <button type="button" x-show="!tplStructureLocked()" @click="removeElement(i)" class="cursor-pointer text-xs font-bold text-rose-500 hover:text-rose-700 transition-colors">Remove</button>
                                     </div>
                                     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
                                         <div>
@@ -241,7 +243,7 @@
                         </div>
 
                         <p x-show="tplForm.elements.length === 0" class="text-center text-xs font-medium text-[#091540]/60 py-4">No elements yet.</p>
-                        <div class="flex justify-end pt-2" x-show="!tplReadOnly()">
+                        <div class="flex justify-end pt-2" x-show="!tplStructureLocked()">
                             <button type="button" @click="addElement()" class="cursor-pointer rounded-xl bg-[#1B2CC1] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#091540] transition-colors">+ Add element</button>
                         </div>
                     </div>
@@ -265,7 +267,7 @@
                                             <span class="text-[11px] font-bold uppercase tracking-wider text-[#1B2CC1]" x-text="'Step ' + (i + 1)"></span>
                                             <span class="truncate text-xs font-bold text-[#091540]" x-text="s.instruction || s.action || 'Untitled step'"></span>
                                         </button>
-                                        <div class="flex shrink-0 items-center gap-1.5" x-show="!tplReadOnly()">
+                                        <div class="flex shrink-0 items-center gap-1.5" x-show="!tplStructureLocked()">
                                             <button type="button" @click="moveStep(i, -1)" :disabled="i === 0"
                                                 class="cursor-pointer rounded-lg bg-white/80 border border-[#ABD2FA] px-2 py-1 text-xs font-bold text-[#091540] hover:bg-white disabled:opacity-30 transition-colors" title="Move up">↑</button>
                                             <button type="button" @click="moveStep(i, 1)" :disabled="i === tplForm.steps.length - 1"
@@ -343,9 +345,10 @@
                         </div>
 
                         <p x-show="tplForm.steps.length === 0" class="text-center text-xs font-medium text-[#091540]/60 py-4">No steps yet.</p>
-                        <div class="flex justify-end pt-2" x-show="!tplReadOnly()">
+                        <div class="flex justify-end pt-2" x-show="!tplStructureLocked()">
                             <button type="button" @click="addStep()" class="cursor-pointer rounded-xl bg-[#1B2CC1] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[#091540] transition-colors">+ Add step</button>
                         </div>
+                        <p x-show="tplModal === 'edit-lab'" class="text-[11px] font-medium text-[#091540]/60">Steps are fixed from the template.</p>
                     </div>
 
                     {{-- Quiz --}}
