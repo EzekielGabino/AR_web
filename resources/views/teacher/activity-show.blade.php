@@ -383,7 +383,7 @@
                 Students will no longer see this as an active assignment.
             </p>
             <div class="mt-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-900">
-                All student submissions for this activity will be cleared (including returned work and scores).
+                The activity will go back to draft and students will not see it. Existing submissions, scores, and returned work are kept. When you publish again, those students will not need to submit again.
                 After you publish again, students must complete and submit the activity from the start.
             </div>
             <p x-show="modalError" x-text="modalError" class="mt-3 text-xs font-bold text-rose-600"></p>
@@ -869,13 +869,14 @@ window.activityShowPage = function activityShowPage(config) {
                 try {
                     const res = await window.TeacherClassroom.unpublishClassActivity(this.activityId);
                     this.activity = Object.assign({}, this.activity, res, { published: false, status: 'draft', publishedAt: null });
-                    this.submissions = [];
                     this.bucketView = 'summary';
                     this.reviewRow = null;
-                    const n = res && res.submissionsCleared != null ? res.submissionsCleared : null;
-                    this.modalMessage = n != null
-                        ? ('Moved back to draft. ' + n + ' submission(s) cleared. Students must submit again after re-publish.')
-                        : 'Moved back to draft. Student submissions were cleared.';
+                    try {
+                        this.submissions = await window.TeacherClassroom.fetchActivitySubmissions(this.activityId);
+                    } catch (_) {
+                        /* keep existing list */
+                    }
+                    this.modalMessage = 'Moved back to draft. Student submissions were kept.';
                     this.message = this.modalMessage;
                     this.panel = 'details';
                     setTimeout(() => { this.unpublishModalOpen = false; this.modalMessage = ''; }, 1200);

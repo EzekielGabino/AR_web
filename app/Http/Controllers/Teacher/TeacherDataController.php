@@ -627,18 +627,17 @@ class TeacherDataController extends Controller
             );
         }
 
-        // Unpublish: clear student submissions so work is not left half-published
+        // Unpublish: keep student submissions so re-publish does not force re-submit
         if ($wasPublished && ! $nowPublished) {
-            $cleared = $this->clearActivitySubmissions($id);
-            $mapped['submissionsCleared'] = $cleared;
             $mapped['publishedAt'] = null;
+            $mapped['submissionsCleared'] = 0;
             $title = $mapped['title'] ?? 'Activity';
             try {
                 $this->notifyClassStudents(
                     $rows[0]['class_id'],
                     'activity_unpublished',
                     'Activity withdrawn',
-                    $title.' is no longer assigned. Previous submissions were cleared.',
+                    $title.' is no longer assigned. Your previous submission is kept.',
                     $id,
                 );
             } catch (Throwable $e) {
